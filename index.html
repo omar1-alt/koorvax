@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>كُورڤاكس (Koorvax) — إدارة الباقات والتحويلات</title>
+  <meta name="theme-color" content="#090d16" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .card { background: #101726; border: 1px solid #243049; border-radius: 18px; }
+    .btn-gold { background: linear-gradient(180deg, #e0b020, #b8890b); color: #111827; font-weight: 800; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <header class="card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-extrabold text-amber-400">كُورڤاكس (Koorvax)</h1>
+        <p class="text-sm text-slate-300 mt-1">
+          منصة إدارة الباقات والاشتراكات — التحويل اليدوي عبر فودافون كاش:
+          <span class="font-bold text-white" dir="ltr">01007968078</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="https://koorvax.on2006ar.workers.dev/admin" target="_blank" rel="noopener"
+           class="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm font-bold hover:bg-amber-500/25">
+          لوحة المسؤول
+        </a>
+        <button id="checkSubBtn" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:bg-slate-700">
+          فحص اشتراكي
+        </button>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="plansGrid"></section>
+
+    <section class="card p-6 space-y-4">
+      <h2 class="text-lg font-extrabold text-amber-300">إرسال إشعار تحويل فودافون كاش</h2>
+      <p class="text-xs text-slate-400">
+        حوّل قيمة الباقة إلى <span class="text-white font-bold">01007968078</span> ثم أرسل الإشعار هنا. سيتم مراجعة التحويل وتفعيل الباقة من لوحة المسؤول.
+      </p>
+      <form id="paymentForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">الباقة المختارة</label>
+          <select id="planKey" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm">
+            <option value="starter">البداية — 150 ج</option>
+            <option value="growth">النمو — 250 ج</option>
+            <option value="business" selected>الأعمال ⭐ — 350 ج</option>
+            <option value="enterprise">الشركات — 600 ج</option>
+            <option value="vip">VIP غير محدود 👑 — 950 ج</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">المبلغ المحوّل (جنيه)</label>
+          <input id="amount" type="number" min="0" value="350" required
+                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">رقم موبايل العميل (للتفعيل)</label>
+          <input id="userPhone" type="tel" placeholder="010xxxxxxxx" required
+                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">الرقم المحوّل منه فودافون كاش</label>
+          <input id="senderPhone" type="tel" placeholder="010xxxxxxxx" required
+                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-slate-300 mb-1">كود المرجع / ملاحظة (اختياري)</label>
+          <input id="refCode" type="text" placeholder="آخر أرقام العملية أو ملاحظة"
+                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button type="submit" class="btn-gold px-6 py-3 rounded-xl text-sm">
+            إرسال إشعار التحويل
+          </button>
+        </div>
+      </form>
+      <div id="resultBox" class="hidden rounded-xl bg-slate-950 border border-slate-700 p-4 text-sm whitespace-pre-wrap"></div>
+    </section>
+  </div>
+
+<script>
+const WORKER_BASE = "https://koorvax.on2006ar.workers.dev";
+const VODAFONE_CASH = "01007968078";
+
+const PLANS = [
+  { key: "free", name: "المجانية", price: 0, sites: "1 موقع", workers: "2 عامل" },
+  { key: "starter", name: "البداية", price: 150, sites: "3 مواقع", workers: "10 عمال" },
+  { key: "growth", name: "النمو", price: 250, sites: "6 مواقع", workers: "25 عامل" },
+  { key: "business", name: "الأعمال ⭐", price: 350, sites: "12 موقع", workers: "60 عامل" },
+  { key: "enterprise", name: "الشركات", price: 600, sites: "30 موقع", workers: "150 عامل" },
+  { key: "vip", name: "VIP غير محدود 👑", price: 950, sites: "غير محدود", workers: "غير محدود" },
+];
+
+const plansGrid = document.getElementById("plansGrid");
+const planSelect = document.getElementById("planKey");
+const amountInput = document.getElementById("amount");
+const resultBox = document.getElementById("resultBox");
+
+function showResult(text, ok = true) {
+  resultBox.classList.remove("hidden");
+  resultBox.className = "rounded-xl p-4 text-sm whitespace-pre-wrap border " +
+    (ok ? "bg-emerald-950/40 border-emerald-700 text-emerald-200" : "bg-rose-950/40 border-rose-700 text-rose-200");
+  resultBox.textContent = text;
+}
+
+plansGrid.innerHTML = PLANS.map(p => `
+  <div class="card p-5 flex flex-col justify-between gap-4">
+    <div>
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">${p.name}</h3>
+        <span class="text-amber-400 font-extrabold">${p.price} ج</span>
+      </div>
+      <p class="text-xs text-slate-400 mt-2">${p.sites} • ${p.workers}</p>
+    </div>
+    <button type="button" onclick="selectPlan('${p.key}', ${p.price})"
+            class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
+      اختيار الباقة
+    </button>
+  </div>
+`).join("");
+
+function selectPlan(key, price) {
+  if (key === "free") {
+    showResult("الباقة المجانية لا تحتاج تحويل. أدخل رقمك واضغط «فحص اشتراكي».", true);
+    return;
+  }
+  planSelect.value = key;
+  amountInput.value = price;
+  document.getElementById("paymentForm").scrollIntoView({ behavior: "smooth" });
+}
+
+planSelect.addEventListener("change", () => {
+  const found = PLANS.find(p => p.key === planSelect.value);
+  if (found) amountInput.value = found.price;
+});
+
+document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    planKey: planSelect.value,
+    amount: Number(amountInput.value || 0),
+    senderPhone: document.getElementById("senderPhone").value.trim(),
+    refCode: document.getElementById("refCode").value.trim() || null,
+    user: { phone: document.getElementById("userPhone").value.trim() },
+  };
+  try {
+    const res = await fetch(`${WORKER_BASE}/api/payments/vodafone`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showResult(data.error || "حدث خطأ أثناء إرسال الإشعار.", false);
+      return;
+    }
+    showResult(`${data.message}
+رقم العملية: ${data.paymentId}
+المحول إليه: ${VODAFONE_CASH}`, true);
+  } catch (err) {
+    showResult("تعذر الاتصال بالسيرفر: " + err.message, false);
+  }
+});
+
+document.getElementById("checkSubBtn").addEventListener("click", async () => {
+  const phone = document.getElementById("userPhone").value.trim() || prompt("اكتب رقم موبايلك (010xxxxxxxx):");
+  if (!phone) return;
+  try {
+    const res = await fetch(`${WORKER_BASE}/api/subscription?phone=${encodeURIComponent(phone)}`);
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showResult(data.error || "تعذر فحص الاشتراك.", false);
+      return;
+    }
+    const giftsCount = (data.gifts || []).length;
+    showResult(
+      `الرقم: ${data.phone}
+الباقة الحالية: ${data.planInfo?.name || data.planKey}
+تاريخ الانتهاء: ${data.expiresAt || "غير محدد"}
+الهدايا/التعويضات المسجلة: ${giftsCount}`,
+      true
+    );
+  } catch (err) {
+    showResult("تعذر الاتصال بالسيرفر: " + err.message, false);
+  }
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
