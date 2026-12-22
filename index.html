@@ -1,199 +1,677 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>كُورڤاكس (Koorvax) — إدارة الباقات والتحويلات</title>
-  <meta name="theme-color" content="#090d16" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Koorvax" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon-192.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.svg" />
+  <title>كُورڤاكس (Koorvax) — إدارة الأعمال المتعددة</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { background: #090d16; color: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    .card { background: #101726; border: 1px solid #243049; border-radius: 18px; }
-    .btn-gold { background: linear-gradient(180deg, #e0b020, #b8890b); color: #111827; font-weight: 800; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 1.15rem; }
+    .glass-nav {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    }
   </style>
 </head>
-<body class="min-h-screen p-4 md:p-8">
-  <div class="max-w-4xl mx-auto space-y-6">
-    <header class="card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-extrabold text-amber-400">كُورڤاكس (Koorvax)</h1>
-        <p class="text-sm text-slate-300 mt-1">
-          منصة إدارة الباقات والاشتراكات — التحويل اليدوي عبر فودافون كاش:
-          <span class="font-bold text-white" dir="ltr">01007968078</span>
-        </p>
+<body class="min-h-screen">
+
+  <!-- شاشة التثبيت العلوية للموبايل -->
+  <div id="installBanner" class="hidden bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2.5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <img src="./icon-192.svg" alt="Koorvax" class="w-8 h-8 rounded-lg" />
+      <div class="text-xs">
+        <p class="font-bold text-emerald-300">ثبّت كُورڤاكس (Koorvax) على موبايلك</p>
+        <p id="installHint" class="text-slate-300">واجهة تطبيق كاملة + حفظ الفويس والتسجيلات في IndexedDB</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="installBtn" onclick="triggerInstall()" class="bg-emerald-500 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg">تثبيت</button>
+      <button onclick="document.getElementById('installBanner').classList.add('hidden')" class="text-slate-400 text-xs px-1">✕</button>
+    </div>
+  </div>
+
+  <!-- شاشة الدخول -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="card w-full max-w-md p-6 shadow-2xl">
+      <div class="flex justify-center mb-3">
+        <img src="./icon-192.svg" alt="Koorvax" class="w-16 h-16 rounded-2xl shadow-lg" />
+      </div>
+      <h1 class="text-2xl font-extrabold text-center text-emerald-400 mb-1">كُورڤاكس (Koorvax)</h1>
+      <p class="text-xs text-amber-300 text-center mb-1">تطبيق PWA للمزارع والمصانع والمدارس</p>
+      <p id="offlineBadgeAuth" class="text-xs text-slate-400 text-center mb-6">جاهز للعمل أوفلاين • IndexedDB مفعل</p>
+      <div class="space-y-3">
+        <input id="authName" type="text" placeholder="الاسم بالكامل" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none">
+        <input id="authPhone" type="tel" placeholder="رقم الهاتف" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none">
+        <input id="authPass" type="password" placeholder="كلمة السر" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 outline-none">
+        <button onclick="loginUser()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl transition">دخول / إنشاء حساب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="appScreen" class="hidden max-w-6xl mx-auto p-4 pb-28">
+    <!-- الهيدر -->
+    <header class="card p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./icon-192.svg" alt="Koorvax" class="w-11 h-11 rounded-xl" />
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2 flex-wrap">
+            <span class="text-emerald-400">Koorvax</span>
+            <span id="userGreeting">أهلاً</span>
+            <span id="planBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-emerald-300">المجانية</span>
+          </h2>
+          <p id="usageStats" class="text-xs text-slate-400"></p>
+        </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <a href="https://koorvax.on2006ar.workers.dev/admin" target="_blank" rel="noopener"
-           class="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-sm font-bold hover:bg-amber-500/25">
-          لوحة المسؤول
-        </a>
-        <button id="checkSubBtn" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm font-bold hover:bg-slate-700">
-          فحص اشتراكي
-        </button>
+        <button onclick="switchTab('plans')" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-xs sm:text-sm">الباقات</button>
+        <button onclick="exportData()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-xl text-xs sm:text-sm">نسخة JSON</button>
+        <button onclick="logout()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-2 rounded-xl text-xs sm:text-sm">خروج</button>
       </div>
     </header>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="plansGrid"></section>
-
-    <section class="card p-6 space-y-4">
-      <h2 class="text-lg font-extrabold text-amber-300">إرسال إشعار تحويل فودافون كاش</h2>
-      <p class="text-xs text-slate-400">
-        حوّل قيمة الباقة إلى <span class="text-white font-bold">01007968078</span> ثم أرسل الإشعار هنا. سيتم مراجعة التحويل وتفعيل الباقة من لوحة المسؤول.
-      </p>
-      <form id="paymentForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">الباقة المختارة</label>
-          <select id="planKey" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm">
-            <option value="starter">البداية — 150 ج</option>
-            <option value="growth">النمو — 250 ج</option>
-            <option value="business" selected>الأعمال ⭐ — 350 ج</option>
-            <option value="enterprise">الشركات — 600 ج</option>
-            <option value="vip">VIP غير محدود 👑 — 950 ج</option>
+    <!-- تبويب 1: المواقع والعمال -->
+    <div id="tabSites">
+      <section class="card p-4 mb-5">
+        <h3 class="font-bold text-base mb-3 text-emerald-400">إضافة موقع جديد</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input id="siteName" type="text" placeholder="اسم الموقع (مثال: مزرعة النور)" class="p-3 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+          <select id="siteType" class="p-3 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <option value="مزرعة">مزرعة</option>
+            <option value="مصنع">مصنع</option>
+            <option value="مدرسة">مدرسة</option>
+            <option value="شركة">شركة / أخرى</option>
           </select>
+          <button onclick="addSite()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl">+ إضافة الموقع</button>
         </div>
+      </section>
+
+      <div id="sitesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5"></div>
+
+      <section id="siteDetails" class="hidden card p-5 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+          <div>
+            <h3 id="activeSiteTitle" class="text-xl font-bold text-emerald-400"></h3>
+            <span id="activeSiteType" class="text-xs text-slate-400"></span>
+          </div>
+          <button onclick="closeSite()" class="text-sm bg-slate-700 px-3 py-1 rounded-lg">إغلاق</button>
+        </div>
+
+        <!-- العمال -->
         <div>
-          <label class="block text-xs text-slate-300 mb-1">المبلغ المحوّل (جنيه)</label>
-          <input id="amount" type="number" min="0" value="350" required
-                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+          <h4 class="font-bold text-base mb-3">العمال في هذا الموقع</h4>
+          <div class="flex flex-col sm:flex-row gap-2 mb-4">
+            <input id="workerName" type="text" placeholder="اسم العامل" class="flex-1 p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <input id="workerNote" type="text" placeholder="ملاحظة عن العامل (اختياري)" class="flex-1 p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <button onclick="addWorker()" class="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2.5 rounded-xl">+ إضافة عامل</button>
+          </div>
+          <div id="workersList" class="space-y-2"></div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">رقم موبايل العميل (للتفعيل)</label>
-          <input id="userPhone" type="tel" placeholder="010xxxxxxxx" required
-                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+
+        <!-- ملاحظات الموقع + تسجيلات المكالمات/الفويس في IndexedDB -->
+        <div class="border-t border-slate-700 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="font-bold text-base">ملاحظات الموقع وتسجيلات المكالمات (IndexedDB)</h4>
+            <label class="bg-indigo-600 hover:bg-indigo-700 cursor-pointer px-3.5 py-2 rounded-xl text-xs font-bold">
+              📁 رفع تسجيل مكالمة / ملف صوتي
+              <input id="callAudioInput" type="file" accept="audio/*" class="hidden" onchange="handleCallAudioUpload(event)" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-3">
+            <input id="siteNoteText" type="text" placeholder="اكتب ملاحظة للموقع..." class="flex-1 p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <button onclick="addSiteNote()" class="bg-emerald-600 px-4 py-2.5 rounded-xl font-bold text-sm">حفظ نص</button>
+            <button id="recordBtn" onclick="toggleRecording()" class="bg-rose-600 hover:bg-rose-700 px-4 py-2.5 rounded-xl font-bold text-sm">🎙️ تسجيل فويس</button>
+          </div>
+          <div id="siteNotesList" class="space-y-2"></div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-300 mb-1">الرقم المحوّل منه فودافون كاش</label>
-          <input id="senderPhone" type="tel" placeholder="010xxxxxxxx" required
-                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+
+        <!-- التواريخ والمواعيد -->
+        <div class="border-t border-slate-700 pt-4">
+          <h4 class="font-bold text-base mb-3">التواريخ والمواعيد</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
+            <input id="eventDate" type="date" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <input id="eventTime" type="time" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <input id="eventDesc" type="text" placeholder="الحدث / المهمة" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
+            <button onclick="addEvent()" class="bg-purple-500 hover:bg-purple-600 font-bold rounded-xl py-2.5 text-sm">+ إضافة موعد</button>
+          </div>
+          <div id="eventsList" class="space-y-2"></div>
         </div>
-        <div class="md:col-span-2">
-          <label class="block text-xs text-slate-300 mb-1">كود المرجع / ملاحظة (اختياري)</label>
-          <input id="refCode" type="text" placeholder="آخر أرقام العملية أو ملاحظة"
-                 class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
-        </div>
-        <div class="md:col-span-2 flex justify-end">
-          <button type="submit" class="btn-gold px-6 py-3 rounded-xl text-sm">
-            إرسال إشعار التحويل
-          </button>
-        </div>
-      </form>
-      <div id="resultBox" class="hidden rounded-xl bg-slate-950 border border-slate-700 p-4 text-sm whitespace-pre-wrap"></div>
-    </section>
-  </div>
-
-<script>
-const WORKER_BASE = "https://koorvax.on2006ar.workers.dev";
-const VODAFONE_CASH = "01007968078";
-
-const PLANS = [
-  { key: "free", name: "المجانية", price: 0, sites: "1 موقع", workers: "2 عامل" },
-  { key: "starter", name: "البداية", price: 150, sites: "3 مواقع", workers: "10 عمال" },
-  { key: "growth", name: "النمو", price: 250, sites: "6 مواقع", workers: "25 عامل" },
-  { key: "business", name: "الأعمال ⭐", price: 350, sites: "12 موقع", workers: "60 عامل" },
-  { key: "enterprise", name: "الشركات", price: 600, sites: "30 موقع", workers: "150 عامل" },
-  { key: "vip", name: "VIP غير محدود 👑", price: 950, sites: "غير محدود", workers: "غير محدود" },
-];
-
-const plansGrid = document.getElementById("plansGrid");
-const planSelect = document.getElementById("planKey");
-const amountInput = document.getElementById("amount");
-const resultBox = document.getElementById("resultBox");
-
-function showResult(text, ok = true) {
-  resultBox.classList.remove("hidden");
-  resultBox.className = "rounded-xl p-4 text-sm whitespace-pre-wrap border " +
-    (ok ? "bg-emerald-950/40 border-emerald-700 text-emerald-200" : "bg-rose-950/40 border-rose-700 text-rose-200");
-  resultBox.textContent = text;
-}
-
-plansGrid.innerHTML = PLANS.map(p => `
-  <div class="card p-5 flex flex-col justify-between gap-4">
-    <div>
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-white">${p.name}</h3>
-        <span class="text-amber-400 font-extrabold">${p.price} ج</span>
-      </div>
-      <p class="text-xs text-slate-400 mt-2">${p.sites} • ${p.workers}</p>
+      </section>
     </div>
-    <button type="button" onclick="selectPlan('${p.key}', ${p.price})"
-            class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
-      اختيار الباقة
-    </button>
+
+    <!-- تبويب 2: أرشيف التسجيلات الصوتية والمكالمات (IndexedDB) -->
+    <div id="tabAudio" class="hidden card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-indigo-400">أرشيف تسجيلات المكالمات والفويس</h3>
+          <p class="text-xs text-slate-400">مخزّنة محلياً في IndexedDB (تتحمل ملفات كبيرة بدون إرهاق localStorage)</p>
+        </div>
+        <label class="bg-indigo-600 hover:bg-indigo-700 cursor-pointer px-4 py-2 rounded-xl text-xs font-bold">
+          + إضافة تسجيل مكالمة
+          <input type="file" accept="audio/*" class="hidden" onchange="handleGlobalCallUpload(event)" />
+        </label>
+      </div>
+      <div id="globalAudioList" class="space-y-2"></div>
+    </div>
+
+    <!-- تبويب 3: الباقات وفودافون كاش (6 باقات) -->
+    <div id="tabPlans" class="hidden card p-5 space-y-4">
+      <div class="p-4 rounded-xl bg-rose-950/50 border border-rose-500/50 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-sm font-bold text-rose-300">الدفع عبر فودافون كاش (Vodafone Cash)</p>
+          <p class="text-xs text-slate-300 mt-0.5">حوّل إلى: <span class="font-extrabold text-white select-all" dir="ltr">01007968078</span></p>
+        </div>
+        <button onclick="copyVodafone()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold px-3 py-2 rounded-lg">نسخ الرقم</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">المجانية</h4>
+            <p class="text-2xl font-extrabold text-emerald-400 my-2">0 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">موقع واحد • عاملين (2) بحد أقصى • ملاحظات صوتية ومواعيد</p>
+          </div>
+          <button onclick="selectPlan('free')" class="w-full py-2 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-sm">اختيار المجانية</button>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-sky-500 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">باقة البداية</h4>
+            <p class="text-2xl font-extrabold text-sky-400 my-2">150 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">حتى 3 مواقع • حتى 10 عمال لكل موقع • تسجيلات IndexedDB</p>
+          </div>
+          <button onclick="openPlansModal('starter', 150)" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-600 font-bold text-sm">ترقية (150 ج)</button>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-teal-500 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">باقة النمو</h4>
+            <p class="text-2xl font-extrabold text-teal-400 my-2">250 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">حتى 6 مواقع • حتى 25 عامل لكل موقع • أرشيف مكالمات كامل</p>
+          </div>
+          <button onclick="openPlansModal('growth', 250)" class="w-full py-2 rounded-xl bg-teal-500 text-slate-950 hover:bg-teal-600 font-bold text-sm">ترقية (250 ج)</button>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-amber-400 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">باقة الأعمال ⭐</h4>
+            <p class="text-2xl font-extrabold text-amber-400 my-2">350 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">حتى 12 موقع • حتى 60 عامل لكل موقع • علامة حساب مميز</p>
+          </div>
+          <button onclick="openPlansModal('business', 350)" class="w-full py-2 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-500 font-bold text-sm">ترقية (350 ج)</button>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-indigo-400 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">باقة الشركات</h4>
+            <p class="text-2xl font-extrabold text-indigo-400 my-2">600 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">حتى 30 موقع • حتى 150 عامل لكل موقع • أولوية دعم ومزامنة</p>
+          </div>
+          <button onclick="openPlansModal('enterprise', 600)" class="w-full py-2 rounded-xl bg-indigo-400 text-slate-950 hover:bg-indigo-500 font-bold text-sm">ترقية (600 ج)</button>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-purple-400 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-lg">VIP غير محدود 👑</h4>
+            <p class="text-2xl font-extrabold text-purple-400 my-2">950 ج/شهر</p>
+            <p class="text-xs text-slate-300 mb-4">مواقع غير محدودة • عمال غير محدودين • كافة الميزات مفتوحة</p>
+          </div>
+          <button onclick="openPlansModal('vip', 950)" class="w-full py-2 rounded-xl bg-purple-400 text-slate-950 hover:bg-purple-500 font-bold text-sm">ترقية (950 ج)</button>
+        </div>
+      </div>
+    </div>
   </div>
-`).join("");
 
-function selectPlan(key, price) {
-  if (key === "free") {
-    showResult("الباقة المجانية لا تحتاج تحويل. أدخل رقمك واضغط «فحص اشتراكي».", true);
-    return;
-  }
-  planSelect.value = key;
-  amountInput.value = price;
-  document.getElementById("paymentForm").scrollIntoView({ behavior: "smooth" });
-}
+  <!-- شريط تنقل سفلي للموبايل -->
+  <nav id="bottomNav" class="hidden glass-nav fixed bottom-0 inset-x-0 z-40">
+    <div class="max-w-xl mx-auto grid grid-cols-3 text-center">
+      <button onclick="switchTab('sites')" id="navSites" class="py-2.5 text-xs font-bold text-emerald-400">🏢 المواقع</button>
+      <button onclick="switchTab('audio')" id="navAudio" class="py-2.5 text-xs font-bold text-slate-400">📞 التسجيلات</button>
+      <button onclick="switchTab('plans')" id="navPlans" class="py-2.5 text-xs font-bold text-slate-400">💳 الباقات</button>
+    </div>
+  </nav>
 
-planSelect.addEventListener("change", () => {
-  const found = PLANS.find(p => p.key === planSelect.value);
-  if (found) amountInput.value = found.price;
-});
+  <!-- نافذة تأكيد تحويل فودافون كاش -->
+  <div id="plansModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+    <div class="card max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="vfTitle" class="text-lg font-bold text-amber-400">تأكيد تحويل فودافون كاش</h3>
+        <button onclick="closePlansModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+      <p class="text-xs text-slate-300">حوّل المبلغ إلى <span class="font-bold text-white" dir="ltr">01007968078</span> ثم أرسل بيانات التحويل:</p>
+      <input id="vfSenderPhone" type="tel" placeholder="الرقم المحوّل منه" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+      <input id="vfRefCode" type="text" placeholder="رقم العملية / مرجع التحويل (اختياري)" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 outline-none">
+      <button onclick="submitVodafoneProof()" class="w-full bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm">إرسال إشعار التحويل</button>
+      <p id="vfStatus" class="text-xs text-slate-300"></p>
+    </div>
+  </div>
 
-document.getElementById("paymentForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const payload = {
-    planKey: planSelect.value,
-    amount: Number(amountInput.value || 0),
-    senderPhone: document.getElementById("senderPhone").value.trim(),
-    refCode: document.getElementById("refCode").value.trim() || null,
-    user: { phone: document.getElementById("userPhone").value.trim() },
-  };
-  try {
-    const res = await fetch(`${WORKER_BASE}/api/payments/vodafone`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+  <script>
+    const BRAND = "كُورڤاكس (Koorvax)";
+    const VODAFONE_CASH = "01007968078";
+    const WORKER_PAYMENT_URL = "/api/payments/vodafone"; // غيّره لرابط الـ Worker الكامل عند النشر على GitHub Pages
+    const PLANS = {
+      free: { name: 'المجانية', price: 0, maxSites: 1, maxWorkers: 2 },
+      starter: { name: 'البداية', price: 150, maxSites: 3, maxWorkers: 10 },
+      growth: { name: 'النمو', price: 250, maxSites: 6, maxWorkers: 25 },
+      business: { name: 'الأعمال ⭐', price: 350, maxSites: 12, maxWorkers: 60 },
+      enterprise: { name: 'الشركات', price: 600, maxSites: 30, maxWorkers: 150 },
+      vip: { name: 'VIP غير محدود 👑', price: 950, maxSites: Infinity, maxWorkers: Infinity }
+    };
+
+    let state = JSON.parse(localStorage.getItem('koorvaxApp')) || {
+      user: null,
+      plan: 'free',
+      pendingPayment: null,
+      sites: []
+    };
+    let activeSiteId = null;
+    let pendingPlan = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let deferredInstallPrompt = null;
+    let audioObjectUrls = [];
+
+    // ===== IndexedDB لتسجيلات المكالمات والفويس =====
+    const DB_NAME = "KoorvaxMediaDB";
+    const STORE_NAME = "recordings";
+    let db = null;
+
+    function openAudioDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            const store = database.createObjectStore(STORE_NAME, { keyPath: "id" });
+            store.createIndex("siteId", "siteId", { unique: false });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function saveRecordingToIDB(record) {
+      if (!db) await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAllRecordings() {
+      if (!db) await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteRecording(id) {
+      if (!db) await openAudioDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = async () => { await render(); resolve(); };
+      });
+    }
+
+    // ===== PWA & Service Worker =====
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("installBanner").classList.remove("hidden");
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      showResult(data.error || "حدث خطأ أثناء إرسال الإشعار.", false);
-      return;
-    }
-    showResult(`${data.message}
-رقم العملية: ${data.paymentId}
-المحول إليه: ${VODAFONE_CASH}`, true);
-  } catch (err) {
-    showResult("تعذر الاتصال بالسيرفر: " + err.message, false);
-  }
-});
 
-document.getElementById("checkSubBtn").addEventListener("click", async () => {
-  const phone = document.getElementById("userPhone").value.trim() || prompt("اكتب رقم موبايلك (010xxxxxxxx):");
-  if (!phone) return;
-  try {
-    const res = await fetch(`${WORKER_BASE}/api/subscription?phone=${encodeURIComponent(phone)}`);
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      showResult(data.error || "تعذر فحص الاشتراك.", false);
-      return;
+    async function triggerInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("installBanner").classList.add("hidden");
     }
-    const giftsCount = (data.gifts || []).length;
-    showResult(
-      `الرقم: ${data.phone}
-الباقة الحالية: ${data.planInfo?.name || data.planKey}
-تاريخ الانتهاء: ${data.expiresAt || "غير محدد"}
-الهدايا/التعويضات المسجلة: ${giftsCount}`,
-      true
-    );
-  } catch (err) {
-    showResult("تعذر الاتصال بالسيرفر: " + err.message, false);
-  }
-});
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
-</script>
+    function updateNetworkStatus() {
+      const online = navigator.onLine;
+      const el = document.getElementById("offlineBadgeAuth");
+      if (el) el.textContent = online ? "متصل بالنت • IndexedDB مفعل" : "وضع أوفلاين • البيانات محفوظة محلياً";
+    }
+    window.addEventListener("online", updateNetworkStatus);
+    window.addEventListener("offline", updateNetworkStatus);
+
+    // ===== التطبيق =====
+    function save() {
+      localStorage.setItem('koorvaxApp', JSON.stringify(state));
+      render();
+    }
+
+    function copyVodafone() {
+      navigator.clipboard?.writeText(VODAFONE_CASH);
+      alert('تم نسخ رقم فودافون كاش: ' + VODAFONE_CASH);
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tabSites").classList.toggle("hidden", tab !== "sites");
+      document.getElementById("tabAudio").classList.toggle("hidden", tab !== "audio");
+      document.getElementById("tabPlans").classList.toggle("hidden", tab !== "plans");
+      document.getElementById("navSites").className = "py-2.5 text-xs font-bold " + (tab === "sites" ? "text-emerald-400" : "text-slate-400");
+      document.getElementById("navAudio").className = "py-2.5 text-xs font-bold " + (tab === "audio" ? "text-indigo-400" : "text-slate-400");
+      document.getElementById("navPlans").className = "py-2.5 text-xs font-bold " + (tab === "plans" ? "text-amber-400" : "text-slate-400");
+    }
+
+    function loginUser() {
+      const name = document.getElementById('authName').value.trim();
+      const phone = document.getElementById('authPhone').value.trim();
+      const pass = document.getElementById('authPass').value.trim();
+      if (!name || !phone || !pass) return alert('اكتب الاسم والرقم وكلمة السر');
+      state.user = { name, phone, pass };
+      save();
+    }
+
+    function logout() { state.user = null; save(); }
+
+    function addSite() {
+      const limit = PLANS[state.plan].maxSites;
+      if (state.sites.length >= limit) {
+        alert(`وصلت للحد الأقصى في باقة ${PLANS[state.plan].name} (${limit} موقع).`);
+        return switchTab('plans');
+      }
+      const name = document.getElementById('siteName').value.trim();
+      const type = document.getElementById('siteType').value;
+      if (!name) return alert('اكتب اسم الموقع');
+      state.sites.push({ id: Date.now(), name, type, workers: [], notes: [], events: [] });
+      document.getElementById('siteName').value = '';
+      save();
+    }
+
+    function openSite(id) { activeSiteId = id; render(); }
+    function closeSite() { activeSiteId = null; render(); }
+    function getActiveSite() { return state.sites.find(s => s.id === activeSiteId); }
+
+    function addWorker() {
+      const site = getActiveSite();
+      const limit = PLANS[state.plan].maxWorkers;
+      if (site.workers.length >= limit) {
+        alert(`الحد الأقصى للعمال في باقة ${PLANS[state.plan].name} هو ${limit} عامل.`);
+        return switchTab('plans');
+      }
+      const name = document.getElementById('workerName').value.trim();
+      const note = document.getElementById('workerNote').value.trim();
+      if (!name) return alert('اكتب اسم العامل');
+      site.workers.push({ id: Date.now(), name, note });
+      document.getElementById('workerName').value = '';
+      document.getElementById('workerNote').value = '';
+      save();
+    }
+
+    function addSiteNote() {
+      const site = getActiveSite();
+      const text = document.getElementById('siteNoteText').value.trim();
+      if (!text) return;
+      site.notes.unshift({ id: Date.now(), text, date: new Date().toLocaleString('ar-EG') });
+      document.getElementById('siteNoteText').value = '';
+      save();
+    }
+
+    async function toggleRecording() {
+      const site = getActiveSite();
+      if (!site) return;
+      const btn = document.getElementById('recordBtn');
+      if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = async () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const recId = "REC-" + Date.now();
+            await saveRecordingToIDB({
+              id: recId,
+              siteId: site.id,
+              siteName: site.name,
+              kind: "voice",
+              title: "تسجيل صوتي — " + site.name,
+              blob,
+              date: new Date().toLocaleString('ar-EG')
+            });
+            await render();
+          };
+          mediaRecorder.start();
+          btn.textContent = '⏹️ إيقاف وحفظ';
+        } catch {
+          alert('اسمح للمتصفح بالوصول للميكروفون');
+        }
+      } else {
+        mediaRecorder.stop();
+        btn.textContent = '🎙️ تسجيل فويس';
+      }
+    }
+
+    async function handleCallAudioUpload(event) {
+      const file = event.target.files?.[0];
+      const site = getActiveSite();
+      if (!file || !site) return;
+      const recId = "CALL-" + Date.now();
+      await saveRecordingToIDB({
+        id: recId,
+        siteId: site.id,
+        siteName: site.name,
+        kind: "call",
+        title: file.name,
+        blob: file,
+        date: new Date().toLocaleString('ar-EG')
+      });
+      event.target.value = "";
+      await render();
+    }
+
+    async function handleGlobalCallUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const firstSite = state.sites[0];
+      const recId = "CALL-" + Date.now();
+      await saveRecordingToIDB({
+        id: recId,
+        siteId: firstSite ? firstSite.id : null,
+        siteName: firstSite ? firstSite.name : "عام",
+        kind: "call",
+        title: file.name,
+        blob: file,
+        date: new Date().toLocaleString('ar-EG')
+      });
+      event.target.value = "";
+      await render();
+    }
+
+    function addEvent() {
+      const date = document.getElementById('eventDate').value;
+      const time = document.getElementById('eventTime').value;
+      const desc = document.getElementById('eventDesc').value.trim();
+      if (!date || !desc) return alert('اختر التاريخ واكتب المهمة');
+      getActiveSite().events.push({ id: Date.now(), date, time, desc });
+      document.getElementById('eventDesc').value = '';
+      save();
+    }
+
+    function openPlansModal(planKey, amount) {
+      pendingPlan = { planKey, amount };
+      document.getElementById('vfTitle').textContent = `تأكيد تحويل فودافون كاش — ${PLANS[planKey].name} (${amount} ج)`;
+      document.getElementById('vfStatus').textContent = '';
+      document.getElementById('plansModal').classList.remove('hidden');
+    }
+    function closePlansModal() { document.getElementById('plansModal').classList.add('hidden'); }
+    function selectPlan(p) { state.plan = p; save(); }
+
+    async function submitVodafoneProof() {
+      if (!pendingPlan) return;
+      const senderPhone = document.getElementById('vfSenderPhone').value.trim();
+      const refCode = document.getElementById('vfRefCode').value.trim();
+      if (!senderPhone) return alert('اكتب الرقم المحوّل منه');
+
+      const payload = {
+        brand: BRAND,
+        vodafoneCashReceiver: VODAFONE_CASH,
+        user: state.user,
+        planKey: pendingPlan.planKey,
+        amount: pendingPlan.amount,
+        senderPhone,
+        refCode,
+        submittedAt: new Date().toISOString()
+      };
+      state.pendingPayment = { ...payload, status: 'pending_review' };
+      save();
+
+      const statusEl = document.getElementById('vfStatus');
+      statusEl.textContent = 'جاري إرسال الإشعار...';
+      try {
+        const res = await fetch(WORKER_PAYMENT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        statusEl.textContent = data.message || 'تم تسجيل الطلب (بانتظار مراجعتك).';
+      } catch {
+        statusEl.textContent = 'تم حفظ الطلب محلياً؛ تأكد من ضبط رابط Cloudflare Worker.';
+      }
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'koorvax-backup.json';
+      a.click();
+    }
+
+    async function render() {
+      audioObjectUrls.forEach(u => URL.revokeObjectURL(u));
+      audioObjectUrls = [];
+
+      const auth = document.getElementById('authScreen');
+      const app = document.getElementById('appScreen');
+      const nav = document.getElementById('bottomNav');
+      if (!state.user) {
+        auth.classList.remove('hidden');
+        app.classList.add('hidden');
+        nav.classList.add('hidden');
+        return;
+      }
+      auth.classList.add('hidden');
+      app.classList.remove('hidden');
+      nav.classList.remove('hidden');
+
+      const plan = PLANS[state.plan];
+      document.getElementById('userGreeting').textContent = `أهلاً، ${state.user.name}`;
+      document.getElementById('planBadge').textContent = plan.name;
+      const pendingTxt = state.pendingPayment ? ` • تحويل قيد المراجعة (${state.pendingPayment.amount} ج)` : '';
+      document.getElementById('usageStats').textContent = `المواقع: ${state.sites.length} / ${plan.maxSites === Infinity ? '∞' : plan.maxSites}${pendingTxt}`;
+
+      document.getElementById('sitesGrid').innerHTML = state.sites.map(s => `
+        <div onclick="openSite(${s.id})" class="card p-4 cursor-pointer hover:border-emerald-500 transition">
+          <div class="flex justify-between items-center mb-2">
+            <h4 class="font-bold text-lg">${s.name}</h4>
+            <span class="text-xs bg-slate-700 px-2 py-1 rounded-full">${s.type}</span>
+          </div>
+          <p class="text-xs text-slate-400">العمال: ${s.workers.length} • المواعيد: ${s.events.length}</p>
+        </div>
+      `).join('');
+
+      const allRecs = await getAllRecordings();
+
+      // أرشيف التسجيلات العام
+      document.getElementById('globalAudioList').innerHTML = allRecs.map(r => {
+        const url = URL.createObjectURL(r.blob);
+        audioObjectUrls.push(url);
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-sm">${r.kind === 'call' ? '📞' : '🎙️'} ${r.title}</p>
+                <p class="text-xs text-slate-400">الموقع: ${r.siteName || 'عام'} • ${r.date}</p>
+              </div>
+              <button onclick="deleteRecording('${r.id}')" class="text-xs text-rose-400 bg-rose-500/10 px-2.5 py-1 rounded-lg">حذف</button>
+            </div>
+            <audio controls src="${url}" class="w-full h-10"></audio>
+          </div>
+        `;
+      }).join('') || '<p class="text-sm text-slate-500">لا توجد تسجيلات مكالمات أو فويس محفوظة في IndexedDB بعد.</p>';
+
+      const details = document.getElementById('siteDetails');
+      const site = getActiveSite();
+      if (!site) {
+        details.classList.add('hidden');
+      } else {
+        details.classList.remove('hidden');
+        document.getElementById('activeSiteTitle').textContent = site.name;
+        document.getElementById('activeSiteType').textContent = site.type;
+
+        document.getElementById('workersList').innerHTML = site.workers.map(w => `
+          <div class="p-3 rounded-xl bg-slate-900 flex justify-between items-center">
+            <div>
+              <p class="font-bold">${w.name}</p>
+              <p class="text-xs text-slate-400">${w.note || 'بدون ملاحظة'}</p>
+            </div>
+          </div>
+        `).join('') || '<p class="text-sm text-slate-500">مفيش عمال لسه</p>';
+
+        const siteRecs = allRecs.filter(r => r.siteId === site.id);
+        const recHtml = siteRecs.map(r => {
+          const url = URL.createObjectURL(r.blob);
+          audioObjectUrls.push(url);
+          return `
+            <div class="p-3 rounded-xl bg-slate-900 border border-indigo-500/30 space-y-1.5">
+              <div class="flex justify-between items-center text-xs text-slate-400">
+                <span>${r.kind === 'call' ? '📞 تسجيل مكالمة:' : '🎙️ فويس:'} ${r.title}</span>
+                <span>${r.date}</span>
+              </div>
+              <audio controls src="${url}" class="w-full h-10"></audio>
+            </div>
+          `;
+        }).join('');
+
+        const textHtml = site.notes.map(n => `
+          <div class="p-3 rounded-xl bg-slate-900">
+            <p class="text-xs text-slate-400 mb-1">${n.date}</p>
+            <p>${n.text}</p>
+          </div>
+        `).join('');
+
+        document.getElementById('siteNotesList').innerHTML = (recHtml + textHtml) || '<p class="text-sm text-slate-500">مفيش ملاحظات أو تسجيلات لسه</p>';
+
+        document.getElementById('eventsList').innerHTML = site.events.map(e => `
+          <div class="p-3 rounded-xl bg-slate-900 flex justify-between">
+            <span>${e.desc}</span>
+            <span class="text-xs text-purple-300">${e.date} ${e.time || ''}</span>
+          </div>
+        `).join('') || '<p class="text-sm text-slate-500">مفيش مواعيد مسجلة</p>';
+      }
+    }
+
+    updateNetworkStatus();
+    openAudioDB().then(render);
+  </script>
 </body>
 </html>
