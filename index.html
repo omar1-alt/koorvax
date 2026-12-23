@@ -30,7 +30,6 @@
   </style>
 </head>
 <body class="min-h-screen">
-
   <!-- شاشة التثبيت العلوية للموبايل -->
   <div id="installBanner" class="hidden bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2.5 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
@@ -45,7 +44,6 @@
       <button onclick="document.getElementById('installBanner').classList.add('hidden')" class="text-slate-400 text-xs px-1">✕</button>
     </div>
   </div>
-
   <!-- شاشة الدخول -->
   <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="card w-full max-w-md p-6 shadow-2xl">
@@ -63,7 +61,6 @@
       </div>
     </div>
   </div>
-
   <!-- التطبيق الرئيسي -->
   <div id="appScreen" class="hidden max-w-6xl mx-auto p-4 pb-28">
     <!-- الهيدر -->
@@ -85,7 +82,6 @@
         <button onclick="logout()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-2 rounded-xl text-xs sm:text-sm">خروج</button>
       </div>
     </header>
-
     <!-- تبويب 1: المواقع والعمال -->
     <div id="tabSites">
       <section class="card p-4 mb-5">
@@ -101,9 +97,7 @@
           <button onclick="addSite()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl">+ إضافة الموقع</button>
         </div>
       </section>
-
       <div id="sitesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5"></div>
-
       <section id="siteDetails" class="hidden card p-5 space-y-6">
         <div class="flex items-center justify-between border-b border-slate-700 pb-3">
           <div>
@@ -112,7 +106,6 @@
           </div>
           <button onclick="closeSite()" class="text-sm bg-slate-700 px-3 py-1 rounded-lg">إغلاق</button>
         </div>
-
         <!-- العمال -->
         <div>
           <h4 class="font-bold text-base mb-3">العمال في هذا الموقع</h4>
@@ -123,7 +116,6 @@
           </div>
           <div id="workersList" class="space-y-2"></div>
         </div>
-
         <!-- ملاحظات الموقع + تسجيلات المكالمات/الفويس في IndexedDB -->
         <div class="border-t border-slate-700 pt-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -140,7 +132,6 @@
           </div>
           <div id="siteNotesList" class="space-y-2"></div>
         </div>
-
         <!-- التواريخ والمواعيد -->
         <div class="border-t border-slate-700 pt-4">
           <h4 class="font-bold text-base mb-3">التواريخ والمواعيد</h4>
@@ -154,7 +145,6 @@
         </div>
       </section>
     </div>
-
     <!-- تبويب 2: أرشيف التسجيلات الصوتية والمكالمات (IndexedDB) -->
     <div id="tabAudio" class="hidden card p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -169,69 +159,40 @@
       </div>
       <div id="globalAudioList" class="space-y-2"></div>
     </div>
-
-    <!-- تبويب 3: الباقات وفودافون كاش (6 باقات) -->
+    <!-- تبويب 3: الباقات وفودافون كاش -->
     <div id="tabPlans" class="hidden card p-5 space-y-4">
       <div class="p-4 rounded-xl bg-rose-950/50 border border-rose-500/50 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="text-sm font-bold text-rose-300">الدفع عبر فودافون كاش (Vodafone Cash)</p>
           <p class="text-xs text-slate-300 mt-0.5">حوّل إلى: <span class="font-extrabold text-white select-all" dir="ltr">01007968078</span></p>
         </div>
-        <button onclick="copyVodafone()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold px-3 py-2 rounded-lg">نسخ الرقم</button>
+        <div class="flex gap-2">
+          <button onclick="syncSubscriptionFromWorker(state.user?.phone, true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg">مزامنة الاشتراك</button>
+          <button onclick="copyVodafone()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold px-3 py-2 rounded-lg">نسخ الرقم</button>
+        </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">المجانية</h4>
-            <p class="text-2xl font-extrabold text-emerald-400 my-2">0 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">موقع واحد • عاملين (2) بحد أقصى • ملاحظات صوتية ومواعيد</p>
-          </div>
-          <button onclick="selectPlan('free')" class="w-full py-2 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-sm">اختيار المجانية</button>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700">
+          <h4 class="font-bold text-lg">المجانية</h4>
+          <p class="text-2xl font-extrabold text-emerald-400 my-2">0 ج/شهر</p>
+          <p class="text-xs text-slate-300 mb-4">موقع واحد • عاملين (2) بحد أقصى</p>
+          <button onclick="selectPlan('free')" class="w-full py-2 rounded-xl bg-slate-700 font-bold text-sm">اختيار المجانية</button>
         </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-sky-500 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">باقة البداية</h4>
-            <p class="text-2xl font-extrabold text-sky-400 my-2">150 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">حتى 3 مواقع • حتى 10 عمال لكل موقع • تسجيلات IndexedDB</p>
-          </div>
-          <button onclick="openPlansModal('starter', 150)" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-600 font-bold text-sm">ترقية (150 ج)</button>
+        <div class="p-4 rounded-xl bg-slate-900 border border-sky-500">
+          <h4 class="font-bold text-lg">باقة البداية</h4>
+          <p class="text-2xl font-extrabold text-sky-400 my-2">150 ج/شهر</p>
+          <p class="text-xs text-slate-300 mb-4">حتى 3 مواقع • حتى 10 عمال لكل موقع</p>
+          <button onclick="openPlansModal('starter', 150)" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">ترقية (150 ج)</button>
         </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-teal-500 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">باقة النمو</h4>
-            <p class="text-2xl font-extrabold text-teal-400 my-2">250 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">حتى 6 مواقع • حتى 25 عامل لكل موقع • أرشيف مكالمات كامل</p>
-          </div>
-          <button onclick="openPlansModal('growth', 250)" class="w-full py-2 rounded-xl bg-teal-500 text-slate-950 hover:bg-teal-600 font-bold text-sm">ترقية (250 ج)</button>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-amber-400 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">باقة الأعمال ⭐</h4>
-            <p class="text-2xl font-extrabold text-amber-400 my-2">350 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">حتى 12 موقع • حتى 60 عامل لكل موقع • علامة حساب مميز</p>
-          </div>
-          <button onclick="openPlansModal('business', 350)" class="w-full py-2 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-500 font-bold text-sm">ترقية (350 ج)</button>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-indigo-400 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">باقة الشركات</h4>
-            <p class="text-2xl font-extrabold text-indigo-400 my-2">600 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">حتى 30 موقع • حتى 150 عامل لكل موقع • أولوية دعم ومزامنة</p>
-          </div>
-          <button onclick="openPlansModal('enterprise', 600)" class="w-full py-2 rounded-xl bg-indigo-400 text-slate-950 hover:bg-indigo-500 font-bold text-sm">ترقية (600 ج)</button>
-        </div>
-        <div class="p-4 rounded-xl bg-slate-900 border border-purple-400 flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-lg">VIP غير محدود 👑</h4>
-            <p class="text-2xl font-extrabold text-purple-400 my-2">950 ج/شهر</p>
-            <p class="text-xs text-slate-300 mb-4">مواقع غير محدودة • عمال غير محدودين • كافة الميزات مفتوحة</p>
-          </div>
-          <button onclick="openPlansModal('vip', 950)" class="w-full py-2 rounded-xl bg-purple-400 text-slate-950 hover:bg-purple-500 font-bold text-sm">ترقية (950 ج)</button>
+        <div class="p-4 rounded-xl bg-slate-900 border border-amber-400">
+          <h4 class="font-bold text-lg">باقة الأعمال ⭐</h4>
+          <p class="text-2xl font-extrabold text-amber-400 my-2">350 ج/شهر</p>
+          <p class="text-xs text-slate-300 mb-4">مواقع وعمال غير محدودين</p>
+          <button onclick="openPlansModal('business', 350)" class="w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm">ترقية (350 ج)</button>
         </div>
       </div>
     </div>
   </div>
-
   <!-- شريط تنقل سفلي للموبايل -->
   <nav id="bottomNav" class="hidden glass-nav fixed bottom-0 inset-x-0 z-40">
     <div class="max-w-xl mx-auto grid grid-cols-3 text-center">
@@ -240,7 +201,6 @@
       <button onclick="switchTab('plans')" id="navPlans" class="py-2.5 text-xs font-bold text-slate-400">💳 الباقات</button>
     </div>
   </nav>
-
   <!-- نافذة تأكيد تحويل فودافون كاش -->
   <div id="plansModal" class="hidden fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
     <div class="card max-w-lg w-full p-6 space-y-4">
@@ -255,24 +215,24 @@
       <p id="vfStatus" class="text-xs text-slate-300"></p>
     </div>
   </div>
-
   <script>
     const BRAND = "كُورڤاكس (Koorvax)";
     const VODAFONE_CASH = "01007968078";
-    const WORKER_PAYMENT_URL = "/api/payments/vodafone"; // غيّره لرابط الـ Worker الكامل عند النشر على GitHub Pages
+    const WORKER_BASE = "https://koorvax.on2006ar.workers.dev";
+    const WORKER_PAYMENT_URL = `${WORKER_BASE}/api/payments/vodafone`;
     const PLANS = {
       free: { name: 'المجانية', price: 0, maxSites: 1, maxWorkers: 2 },
       starter: { name: 'البداية', price: 150, maxSites: 3, maxWorkers: 10 },
       growth: { name: 'النمو', price: 250, maxSites: 6, maxWorkers: 25 },
-      business: { name: 'الأعمال ⭐', price: 350, maxSites: 12, maxWorkers: 60 },
-      enterprise: { name: 'الشركات', price: 600, maxSites: 30, maxWorkers: 150 },
+      business: { name: 'الأعمال ⭐', price: 350, maxSites: Infinity, maxWorkers: Infinity },
+      enterprise: { name: 'الشركات', price: 600, maxSites: Infinity, maxWorkers: Infinity },
       vip: { name: 'VIP غير محدود 👑', price: 950, maxSites: Infinity, maxWorkers: Infinity }
     };
-
     let state = JSON.parse(localStorage.getItem('koorvaxApp')) || {
       user: null,
       plan: 'free',
       pendingPayment: null,
+      serverSub: null,
       sites: []
     };
     let activeSiteId = null;
@@ -282,11 +242,50 @@
     let deferredInstallPrompt = null;
     let audioObjectUrls = [];
 
+    function normalizePhone(raw) {
+      const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
+      let s = String(raw || "").replace(/[٠-٩]/g, (d) => String(arabicDigits.indexOf(d)));
+      s = s.replace(/[^\d]/g, "");
+      if (s.startsWith("0020")) s = s.slice(4);
+      else if (s.startsWith("20") && s.length === 12) s = s.slice(2);
+      return s;
+    }
+
+    async function syncSubscriptionFromWorker(phone, showToast = false) {
+      const cleanPhone = normalizePhone(phone);
+      if (!cleanPhone) return;
+      try {
+        const res = await fetch(`${WORKER_BASE}/api/subscription?phone=${encodeURIComponent(cleanPhone)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) return;
+        const remotePlan = data.planKey;
+        if (remotePlan && PLANS[remotePlan]) {
+          state.plan = remotePlan;
+          if (remotePlan !== "free") {
+            state.pendingPayment = null;
+          }
+          state.serverSub = {
+            phone: data.phone || cleanPhone,
+            planKey: remotePlan,
+            expiresAt: data.expiresAt || null,
+            giftsCount: (data.gifts || []).length,
+            syncedAt: new Date().toISOString()
+          };
+          localStorage.setItem('koorvaxApp', JSON.stringify(state));
+          await render();
+          if (showToast) {
+            alert(`تمت المزامنة: الباقة الحالية ${PLANS[remotePlan].name}`);
+          }
+        }
+      } catch {
+        if (showToast) alert('تعذر المزامنة مع السيرفر حالياً.');
+      }
+    }
+
     // ===== IndexedDB لتسجيلات المكالمات والفويس =====
     const DB_NAME = "KoorvaxMediaDB";
     const STORE_NAME = "recordings";
     let db = null;
-
     function openAudioDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
@@ -301,7 +300,6 @@
         req.onerror = (e) => reject(e.target.error);
       });
     }
-
     async function saveRecordingToIDB(record) {
       if (!db) await openAudioDB();
       return new Promise((resolve, reject) => {
@@ -311,7 +309,6 @@
         tx.onerror = () => reject(tx.error);
       });
     }
-
     async function getAllRecordings() {
       if (!db) await openAudioDB();
       return new Promise((resolve, reject) => {
@@ -321,7 +318,6 @@
         req.onerror = () => reject(req.error);
       });
     }
-
     async function deleteRecording(id) {
       if (!db) await openAudioDB();
       return new Promise((resolve, reject) => {
@@ -330,20 +326,17 @@
         tx.oncomplete = async () => { await render(); resolve(); };
       });
     }
-
     // ===== PWA & Service Worker =====
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
-
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
       document.getElementById("installBanner").classList.remove("hidden");
     });
-
     async function triggerInstall() {
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
@@ -351,7 +344,6 @@
       deferredInstallPrompt = null;
       document.getElementById("installBanner").classList.add("hidden");
     }
-
     function updateNetworkStatus() {
       const online = navigator.onLine;
       const el = document.getElementById("offlineBadgeAuth");
@@ -359,18 +351,15 @@
     }
     window.addEventListener("online", updateNetworkStatus);
     window.addEventListener("offline", updateNetworkStatus);
-
     // ===== التطبيق =====
     function save() {
       localStorage.setItem('koorvaxApp', JSON.stringify(state));
       render();
     }
-
     function copyVodafone() {
       navigator.clipboard?.writeText(VODAFONE_CASH);
       alert('تم نسخ رقم فودافون كاش: ' + VODAFONE_CASH);
     }
-
     function switchTab(tab) {
       document.getElementById("tabSites").classList.toggle("hidden", tab !== "sites");
       document.getElementById("tabAudio").classList.toggle("hidden", tab !== "audio");
@@ -379,22 +368,20 @@
       document.getElementById("navAudio").className = "py-2.5 text-xs font-bold " + (tab === "audio" ? "text-indigo-400" : "text-slate-400");
       document.getElementById("navPlans").className = "py-2.5 text-xs font-bold " + (tab === "plans" ? "text-amber-400" : "text-slate-400");
     }
-
-    function loginUser() {
+    async function loginUser() {
       const name = document.getElementById('authName').value.trim();
-      const phone = document.getElementById('authPhone').value.trim();
+      const phone = normalizePhone(document.getElementById('authPhone').value.trim());
       const pass = document.getElementById('authPass').value.trim();
       if (!name || !phone || !pass) return alert('اكتب الاسم والرقم وكلمة السر');
       state.user = { name, phone, pass };
       save();
+      await syncSubscriptionFromWorker(phone, false);
     }
-
     function logout() { state.user = null; save(); }
-
     function addSite() {
-      const limit = PLANS[state.plan].maxSites;
+      const limit = (PLANS[state.plan] || PLANS.free).maxSites;
       if (state.sites.length >= limit) {
-        alert(`وصلت للحد الأقصى في باقة ${PLANS[state.plan].name} (${limit} موقع).`);
+        alert(`وصلت للحد الأقصى في باقة ${(PLANS[state.plan] || PLANS.free).name} (${limit} موقع).`);
         return switchTab('plans');
       }
       const name = document.getElementById('siteName').value.trim();
@@ -404,16 +391,14 @@
       document.getElementById('siteName').value = '';
       save();
     }
-
     function openSite(id) { activeSiteId = id; render(); }
     function closeSite() { activeSiteId = null; render(); }
     function getActiveSite() { return state.sites.find(s => s.id === activeSiteId); }
-
     function addWorker() {
       const site = getActiveSite();
-      const limit = PLANS[state.plan].maxWorkers;
+      const limit = (PLANS[state.plan] || PLANS.free).maxWorkers;
       if (site.workers.length >= limit) {
-        alert(`الحد الأقصى للعمال في باقة ${PLANS[state.plan].name} هو ${limit} عامل.`);
+        alert(`الحد الأقصى للعمال في باقة ${(PLANS[state.plan] || PLANS.free).name} هو ${limit} عامل.`);
         return switchTab('plans');
       }
       const name = document.getElementById('workerName').value.trim();
@@ -424,7 +409,6 @@
       document.getElementById('workerNote').value = '';
       save();
     }
-
     function addSiteNote() {
       const site = getActiveSite();
       const text = document.getElementById('siteNoteText').value.trim();
@@ -433,7 +417,6 @@
       document.getElementById('siteNoteText').value = '';
       save();
     }
-
     async function toggleRecording() {
       const site = getActiveSite();
       if (!site) return;
@@ -468,7 +451,6 @@
         btn.textContent = '🎙️ تسجيل فويس';
       }
     }
-
     async function handleCallAudioUpload(event) {
       const file = event.target.files?.[0];
       const site = getActiveSite();
@@ -486,7 +468,6 @@
       event.target.value = "";
       await render();
     }
-
     async function handleGlobalCallUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -504,7 +485,6 @@
       event.target.value = "";
       await render();
     }
-
     function addEvent() {
       const date = document.getElementById('eventDate').value;
       const time = document.getElementById('eventTime').value;
@@ -514,7 +494,6 @@
       document.getElementById('eventDesc').value = '';
       save();
     }
-
     function openPlansModal(planKey, amount) {
       pendingPlan = { planKey, amount };
       document.getElementById('vfTitle').textContent = `تأكيد تحويل فودافون كاش — ${PLANS[planKey].name} (${amount} ج)`;
@@ -523,17 +502,17 @@
     }
     function closePlansModal() { document.getElementById('plansModal').classList.add('hidden'); }
     function selectPlan(p) { state.plan = p; save(); }
-
     async function submitVodafoneProof() {
       if (!pendingPlan) return;
-      const senderPhone = document.getElementById('vfSenderPhone').value.trim();
+      const senderPhone = normalizePhone(document.getElementById('vfSenderPhone').value.trim());
       const refCode = document.getElementById('vfRefCode').value.trim();
       if (!senderPhone) return alert('اكتب الرقم المحوّل منه');
-
+      const userClean = state.user ? { ...state.user, phone: normalizePhone(state.user.phone) } : null;
       const payload = {
         brand: BRAND,
         vodafoneCashReceiver: VODAFONE_CASH,
-        user: state.user,
+        user: userClean,
+        phone: userClean?.phone || senderPhone,
         planKey: pendingPlan.planKey,
         amount: pendingPlan.amount,
         senderPhone,
@@ -542,7 +521,6 @@
       };
       state.pendingPayment = { ...payload, status: 'pending_review' };
       save();
-
       const statusEl = document.getElementById('vfStatus');
       statusEl.textContent = 'جاري إرسال الإشعار...';
       try {
@@ -554,10 +532,9 @@
         const data = await res.json();
         statusEl.textContent = data.message || 'تم تسجيل الطلب (بانتظار مراجعتك).';
       } catch {
-        statusEl.textContent = 'تم حفظ الطلب محلياً؛ تأكد من ضبط رابط Cloudflare Worker.';
+        statusEl.textContent = 'تم حفظ الطلب محلياً؛ تأكد من اتصال الإنترنت أو رابط Cloudflare Worker.';
       }
     }
-
     function exportData() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -565,11 +542,9 @@
       a.download = 'koorvax-backup.json';
       a.click();
     }
-
     async function render() {
       audioObjectUrls.forEach(u => URL.revokeObjectURL(u));
       audioObjectUrls = [];
-
       const auth = document.getElementById('authScreen');
       const app = document.getElementById('appScreen');
       const nav = document.getElementById('bottomNav');
@@ -582,13 +557,13 @@
       auth.classList.add('hidden');
       app.classList.remove('hidden');
       nav.classList.remove('hidden');
-
-      const plan = PLANS[state.plan];
+      const plan = PLANS[state.plan] || PLANS.free;
       document.getElementById('userGreeting').textContent = `أهلاً، ${state.user.name}`;
       document.getElementById('planBadge').textContent = plan.name;
       const pendingTxt = state.pendingPayment ? ` • تحويل قيد المراجعة (${state.pendingPayment.amount} ج)` : '';
-      document.getElementById('usageStats').textContent = `المواقع: ${state.sites.length} / ${plan.maxSites === Infinity ? '∞' : plan.maxSites}${pendingTxt}`;
-
+      const expTxt = state.serverSub?.expiresAt ? ` • ينتهي: ${new Date(state.serverSub.expiresAt).toLocaleDateString('ar-EG')}` : '';
+      const giftTxt = state.serverSub?.giftsCount ? ` • هدايا: ${state.serverSub.giftsCount}` : '';
+      document.getElementById('usageStats').textContent = `المواقع: ${state.sites.length} / ${plan.maxSites === Infinity ? '∞' : plan.maxSites}${pendingTxt}${expTxt}${giftTxt}`;
       document.getElementById('sitesGrid').innerHTML = state.sites.map(s => `
         <div onclick="openSite(${s.id})" class="card p-4 cursor-pointer hover:border-emerald-500 transition">
           <div class="flex justify-between items-center mb-2">
@@ -598,10 +573,7 @@
           <p class="text-xs text-slate-400">العمال: ${s.workers.length} • المواعيد: ${s.events.length}</p>
         </div>
       `).join('');
-
       const allRecs = await getAllRecordings();
-
-      // أرشيف التسجيلات العام
       document.getElementById('globalAudioList').innerHTML = allRecs.map(r => {
         const url = URL.createObjectURL(r.blob);
         audioObjectUrls.push(url);
@@ -618,7 +590,6 @@
           </div>
         `;
       }).join('') || '<p class="text-sm text-slate-500">لا توجد تسجيلات مكالمات أو فويس محفوظة في IndexedDB بعد.</p>';
-
       const details = document.getElementById('siteDetails');
       const site = getActiveSite();
       if (!site) {
@@ -627,7 +598,6 @@
         details.classList.remove('hidden');
         document.getElementById('activeSiteTitle').textContent = site.name;
         document.getElementById('activeSiteType').textContent = site.type;
-
         document.getElementById('workersList').innerHTML = site.workers.map(w => `
           <div class="p-3 rounded-xl bg-slate-900 flex justify-between items-center">
             <div>
@@ -636,7 +606,6 @@
             </div>
           </div>
         `).join('') || '<p class="text-sm text-slate-500">مفيش عمال لسه</p>';
-
         const siteRecs = allRecs.filter(r => r.siteId === site.id);
         const recHtml = siteRecs.map(r => {
           const url = URL.createObjectURL(r.blob);
@@ -651,16 +620,13 @@
             </div>
           `;
         }).join('');
-
         const textHtml = site.notes.map(n => `
           <div class="p-3 rounded-xl bg-slate-900">
             <p class="text-xs text-slate-400 mb-1">${n.date}</p>
             <p>${n.text}</p>
           </div>
         `).join('');
-
         document.getElementById('siteNotesList').innerHTML = (recHtml + textHtml) || '<p class="text-sm text-slate-500">مفيش ملاحظات أو تسجيلات لسه</p>';
-
         document.getElementById('eventsList').innerHTML = site.events.map(e => `
           <div class="p-3 rounded-xl bg-slate-900 flex justify-between">
             <span>${e.desc}</span>
@@ -669,9 +635,13 @@
         `).join('') || '<p class="text-sm text-slate-500">مفيش مواعيد مسجلة</p>';
       }
     }
-
     updateNetworkStatus();
-    openAudioDB().then(render);
+    openAudioDB().then(async () => {
+      if (state.user?.phone) {
+        await syncSubscriptionFromWorker(state.user.phone, false);
+      }
+      await render();
+    });
   </script>
 </body>
 </html>
