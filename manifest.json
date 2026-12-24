@@ -1,7 +1,8 @@
 {
-  "name": "كُورڤاكس — إدارة الأعمال",
+  "name": "كُورڤاكس (Koorvax)",
   "short_name": "Koorvax",
-  "start_url": "./index.html",
+  "description": "تطبيق PWA لإدارة المواقع والعمال والمهام والتسجيلات الصوتية أونلاين وأوفلاين",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -11,16 +12,16 @@
   "lang": "ar",
   "icons": [
     {
-      "src": "icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.svg",
-      "sizes": "512x512",
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnR3JhZCIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwZjE3MmEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMDY0ZTNiIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJlbUdyYWQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMzRkMzk5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzEwYjk4MSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTIiIGZpbGw9InVybCgjYmdHcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMxMGI5ODEiIHN0cm9rZS1vcGFjaXR5PSIwLjIyIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgPCEtLSBPdXRlciBzeW5jIGFyYyAtLT4KICA8cGF0aCBkPSJNMjU2IDkyIEExNjQgMTY0IDAgMCAxIDQxNiAyMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNlbUdyYWQpIiBzdHJva2Utd2lkdGg9IjE4IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cG9seWdvbiBwb2ludHM9IjQxNiwyNTQgMzkyLDIxMiA0MzYsMjE4IiBmaWxsPSIjMzRkMzk5Ii8+CiAgPHBhdGggZD0iTTI1NiA0MjAgQTE2NCAxNjQgMCAwIDEgOTYgMjg2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzOGJkZjgiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwb2x5Z29uIHBvaW50cz0iOTYsMjU4IDEyMCwzMDAgNzYsMjk0IiBmaWxsPSIjMzhiZGY4Ii8+CiAgPCEtLSBTdHlsaXplZCBLb29ydmF4IEsgKyBnZWFyIGVtYmxlbSAtLT4KICA8cGF0aCBkPSJNMTY4IDE1NiBIMjEyIFYyNDYgTDI5NiAxNTYgSDM1MiBMMjU4IDI1MiBMMzU2IDM1NiBIMzAwIEwyMTIgMjY0IFYzNTYgSDE2OCBaIiBmaWxsPSJ1cmwoI2VtR3JhZCkiLz4KICA8Y2lyY2xlIGN4PSIzNTIiIGN5PSIzNTIiIHI9IjM0IiBmaWxsPSIjMGYxNzJhIiBzdHJva2U9IiNmYmJmMjQiIHN0cm9rZS13aWR0aD0iMTAiLz4KICA8Y2lyY2xlIGN4PSIzNTIiIGN5PSIzNTIiIHI9IjExIiBmaWxsPSIjZmJiZjI0Ii8+Cjwvc3ZnPg==",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-192.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
