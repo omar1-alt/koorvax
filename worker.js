@@ -35,16 +35,16 @@ export default {
     const hasDB = Boolean(env && env.DB);
 
     try {
-      if (hasDB) {
-        await env.DB.exec(`
-          CREATE TABLE IF NOT EXISTS subscriptions (
+      if (hasDB && !g.__koorvaxDbReady) {
+        await env.DB.batch([
+          env.DB.prepare(`CREATE TABLE IF NOT EXISTS subscriptions (
             phone TEXT PRIMARY KEY,
             plan_key TEXT NOT NULL DEFAULT 'free',
             expires_at TEXT,
             gifts_json TEXT NOT NULL DEFAULT '[]',
             updated_at TEXT NOT NULL
-          );
-          CREATE TABLE IF NOT EXISTS payments (
+          )`),
+          env.DB.prepare(`CREATE TABLE IF NOT EXISTS payments (
             id TEXT PRIMARY KEY,
             phone TEXT NOT NULL,
             sender_phone TEXT,
@@ -54,13 +54,14 @@ export default {
             status TEXT DEFAULT 'pending_review',
             payload_json TEXT,
             created_at TEXT NOT NULL
-          );
-          CREATE TABLE IF NOT EXISTS user_sites (
+          )`),
+          env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_sites (
             phone TEXT PRIMARY KEY,
             sites_json TEXT NOT NULL DEFAULT '[]',
             updated_at TEXT NOT NULL
-          );
-        `);
+          )`),
+        ]);
+        g.__koorvaxDbReady = true;
       }
 
       if (url.pathname === '/api/health') {
