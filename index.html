@@ -40,9 +40,11 @@
       <h3 id="alarmTaskTitle" class="text-lg font-extrabold text-white"></h3>
       <p id="alarmSiteName" class="text-sm text-emerald-400 font-bold"></p>
       <p id="alarmTimeInfo" class="text-xs text-slate-300"></p>
-      <div class="flex gap-2 pt-2">
-        <button onclick="openAlarmSite()" class="flex-1 bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-sm">فتح الموقع</button>
-        <button onclick="dismissAlarm()" class="bg-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">تمام</button>
+      <div class="flex flex-wrap gap-2 pt-2">
+        <button onclick="stopAlarmSound()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs">⏹️ إيقاف النغمة</button>
+        <button onclick="snoozeAlarm()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3.5 py-2.5 rounded-xl text-xs">💤 تأجيل 5 د</button>
+        <button onclick="openAlarmSite()" class="flex-1 bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs">فتح الموقع</button>
+        <button onclick="dismissAlarm()" class="bg-slate-700 px-3.5 py-2.5 rounded-xl text-xs font-bold">تمام</button>
       </div>
     </div>
   </div>
@@ -199,6 +201,28 @@
                 <option value="-1">حفظها على طول</option>
               </select>
             </div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-amber-500/30 mb-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-300">🔊 نغمة المنبه (تعمل حتى يوقفها المستخدم)</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="previewAlarmSound()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-2.5 py-1 rounded-lg text-xs font-bold">▶️ تجربة</button>
+                <button type="button" onclick="stopAlarmSound()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg text-xs font-bold">⏹️ إيقاف</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="alarmToneSelect" onchange="setAlarmTone(this.value)" class="p-2 rounded-xl bg-slate-950 border border-slate-700 text-xs outline-none">
+                <option value="classic">منبه كلاسيكي متكرر (قوي)</option>
+                <option value="urgent">صافرة طوارئ متكررة</option>
+                <option value="bell">جرس متواصل</option>
+                <option value="custom">ملف صوتي / أغنية من الهاتف</option>
+              </select>
+              <label class="bg-indigo-600 hover:bg-indigo-700 cursor-pointer px-3 py-2 rounded-xl text-xs font-bold text-center">
+                🎵 اختر أغنية أو ملف صوتي من الهاتف
+                <input type="file" accept="audio/*" class="hidden" onchange="handleCustomAlarmAudio(event)" />
+              </label>
+            </div>
+            <p id="customAlarmLabel" class="text-[11px] text-slate-400">لم يتم اختيار ملف صوتي مخصص بعد (يُستخدم المنبه المتكرر).</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
             <input id="eventDate" type="date" class="p-2.5 rounded-xl bg-slate-900 border border-slate-700 outline-none">
@@ -366,23 +390,145 @@
       return s;
     }
 
-    // ===== صوت تنبيه خفيف (Web Audio) =====
-    function playAlertBeep() {
+    // ===== صوت منبه متواصل + دعم أغنية/ملف صوتي من الهاتف =====
+    let alarmInterval = null;
+    let alarmAudioEl = null;
+    let alarmAudioUrl = null;
+    let activeAlarmEvent = null;
+
+    function stopAlarmSound() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+      if (alarmAudioEl) {
+        try {
+          alarmAudioEl.pause();
+          alarmAudioEl.currentTime = 0;
+        } catch {}
+        alarmAudioEl = null;
+      }
+      if (alarmAudioUrl) {
+        URL.revokeObjectURL(alarmAudioUrl);
+        alarmAudioUrl = null;
+      }
+    }
+
+    function playSynthPattern(tone) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.65);
+        const now = ctx.currentTime;
+        const notes = tone === "urgent"
+          ? [1046, 784, 1046, 784]
+          : tone === "bell"
+          ? [659, 987, 659]
+          : [880, 1174, 880, 1174];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = tone === "urgent" ? "sawtooth" : tone === "bell" ? "triangle" : "square";
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.22, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.16 + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.15);
+        });
       } catch {}
+    }
+
+    async function getCustomAlarmRecord() {
+      const all = await getAllRecordings();
+      return all.find(r => r.kind === "alarm_tone") || null;
+    }
+
+    async function startAlarmSound() {
+      stopAlarmSound();
+      const tone = state.alarmTone || "classic";
+      if (tone === "custom") {
+        const rec = await getCustomAlarmRecord();
+        if (rec && rec.blob) {
+          alarmAudioUrl = URL.createObjectURL(rec.blob);
+          alarmAudioEl = new Audio(alarmAudioUrl);
+          alarmAudioEl.loop = true;
+          alarmAudioEl.volume = 1.0;
+          try {
+            await alarmAudioEl.play();
+            return;
+          } catch {}
+        }
+      }
+      playSynthPattern(tone);
+      alarmInterval = setInterval(() => playSynthPattern(tone), 1400);
+    }
+
+    function setAlarmTone(tone) {
+      state.alarmTone = tone;
+      localStorage.setItem("koorvaxApp", JSON.stringify(state));
+      refreshAlarmToneUI();
+    }
+
+    async function handleCustomAlarmAudio(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const all = await getAllRecordings();
+      for (const r of all) {
+        if (r.kind === "alarm_tone") {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(r.id);
+        }
+      }
+      await saveRecordingToIDB({
+        id: "ALARM-TONE-" + Date.now(),
+        siteId: activeSiteId || null,
+        siteName: "نغمة منبه",
+        kind: "alarm_tone",
+        title: file.name,
+        blob: file,
+        date: new Date().toLocaleString("ar-EG")
+      });
+      state.alarmTone = "custom";
+      localStorage.setItem("koorvaxApp", JSON.stringify(state));
+      event.target.value = "";
+      await refreshAlarmToneUI();
+      alert("تم تعيين الملف كمنبه: " + file.name);
+    }
+
+    async function previewAlarmSound() {
+      await startAlarmSound();
+    }
+
+    function snoozeAlarm() {
+      stopAlarmSound();
+      document.getElementById("alarmModal").classList.add("hidden");
+      if (activeAlarmEvent && activeAlarmEvent.siteId) {
+        const site = (state.sites || []).find(s => s.id === activeAlarmEvent.siteId);
+        const ev = site?.events?.find(e => e.id === activeAlarmEvent.eventId);
+        if (ev) {
+          const d = new Date(Date.now() + 5 * 60 * 1000);
+          ev.date = d.toISOString().slice(0, 10);
+          ev.time = d.toTimeString().slice(0, 5);
+          state.notifiedEvents = (state.notifiedEvents || []).filter(k => k !== `${site.id}_${ev.id}`);
+          save();
+        }
+      }
+    }
+
+    async function refreshAlarmToneUI() {
+      const sel = document.getElementById("alarmToneSelect");
+      const lbl = document.getElementById("customAlarmLabel");
+      if (!sel || !lbl) return;
+      const tone = state.alarmTone || "classic";
+      sel.value = tone;
+      const rec = await getCustomAlarmRecord();
+      if (rec) {
+        lbl.textContent = "النغمة المخصصة الحالية: " + rec.title;
+      } else {
+        lbl.textContent = "لم يتم اختيار ملف صوتي مخصص بعد (يُستخدم المنبه المتكرر).";
+      }
     }
 
     // ===== إدارة مدة حفظ المهام المنتهية =====
@@ -489,16 +635,18 @@
       return new Date(y, m - 1, d, hh, mm, 0, 0);
     }
 
-    function showAlarmModal(siteId, siteName, taskDesc, dateStr, timeStr, prefix) {
+    function showAlarmModal(siteId, siteName, taskDesc, dateStr, timeStr, prefix, eventId = null) {
       alarmSiteId = siteId;
+      activeAlarmEvent = { siteId, eventId };
       document.getElementById("alarmTaskTitle").textContent = taskDesc;
       document.getElementById("alarmSiteName").textContent = "المكان: " + siteName;
       document.getElementById("alarmTimeInfo").textContent = `${prefix} • ${dateStr} ${timeStr || ""}`;
       document.getElementById("alarmModal").classList.remove("hidden");
-      playAlertBeep();
+      startAlarmSound();
     }
 
     function dismissAlarm() {
+      stopAlarmSound();
       document.getElementById("alarmModal").classList.add("hidden");
     }
 
@@ -529,7 +677,7 @@
             state.notifiedEvents.push(key);
             localStorage.setItem("koorvaxApp", JSON.stringify(state));
             const prefix = diff > 0 ? "باقي 5 دقائق أو أقل على الميعاد" : "حان وقت الميعاد الآن";
-            showAlarmModal(site.id, site.name, ev.desc, ev.date, ev.time, prefix);
+            showAlarmModal(site.id, site.name, ev.desc, ev.date, ev.time, prefix, ev.id);
             if ("Notification" in window && Notification.permission === "granted") {
               try {
                 new Notification(`Koorvax: ${ev.desc}`, {
@@ -773,7 +921,14 @@
       document.getElementById('siteName').value = '';
       save();
     }
-    function openSite(id) { activeSiteId = id; render(); }
+    async function openSite(id) {
+      activeSiteId = id;
+      await render();
+      const el = document.getElementById("siteDetails");
+      if (el && !el.classList.contains("hidden")) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
     function closeSite() { activeSiteId = null; render(); }
     function getActiveSite() { return state.sites.find(s => s.id === activeSiteId); }
     function addWorker() {
@@ -954,7 +1109,7 @@
       const retSel = document.getElementById('retentionDays');
       if (retSel) retSel.value = String(state.eventRetentionDays);
       renderSitesList();
-      const allRecs = await getAllRecordings();
+      const allRecs = (await getAllRecordings()).filter(r => r.kind !== "alarm_tone");
       document.getElementById('globalAudioList').innerHTML = allRecs.map(r => {
         const url = URL.createObjectURL(r.blob);
         audioObjectUrls.push(url);
@@ -979,6 +1134,7 @@
         details.classList.remove('hidden');
         document.getElementById('activeSiteTitle').textContent = site.name;
         document.getElementById('activeSiteType').textContent = site.type;
+        await refreshAlarmToneUI();
         document.getElementById('workersList').innerHTML = site.workers.map(w => `
           <div class="p-3 rounded-xl bg-slate-900 flex justify-between items-center gap-2">
             <div>
